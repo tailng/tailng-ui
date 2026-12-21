@@ -44,6 +44,7 @@
     "test:cdk": "vitest run libs/tailng-ui/cdk",
     "test:cli": "vitest run libs/tailng/cli",
     "test:components": "vitest run libs/tailng-ui/components",
+    "test:docs-deploy": "node --test tools/build-deploy-docs.spec.mjs",
     "test:docs": "vitest run --config apps/tailng-ui/docs/vitest.config.ts",
     "test:flow": "vitest run --config libs/tailng-ui/flow/vitest.config.ts",
     "test:flow:browser": "vitest run --config libs/tailng-ui/flow/vitest.browser.config.ts",
@@ -61,7 +62,7 @@
     "typecheck:icons": "tsc -p libs/tailng-ui/icons/tsconfig.lib.json --noEmit",
     "typecheck:registry": "tsc -p libs/tailng-ui/registry/tsconfig.lib.json --noEmit",
     "verify:es2022": "pnpm run typecheck:icons && pnpm nx build icons && pnpm run build:docs && pnpm run typecheck:registry && pnpm run typecheck:cli",
-    "verify:ownable-contracts": "pnpm run test:registry && pnpm run test:cli && pnpm run test:docs && pnpm run test:prerender && pnpm run test:split && pnpm run typecheck:registry && pnpm run typecheck:cli && pnpm run typecheck:docs && pnpm run check:docs-routes && pnpm run docs:agent:check && pnpm run docs:agent:test"
+    "verify:ownable-contracts": "pnpm run test:registry && pnpm run test:cli && pnpm run test:docs && pnpm run test:prerender && pnpm run test:docs-deploy && pnpm run test:split && pnpm run typecheck:registry && pnpm run typecheck:cli && pnpm run typecheck:docs && pnpm run check:docs-routes && pnpm run docs:agent:check && pnpm run docs:agent:test"
   },
   "private": true,
   "devDependencies": {
@@ -134,6 +135,7 @@
     "vite": "^7.0.0",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "4.0.9",
+    "wrangler": "4.176.0",
     "zone.js": "0.16.0"
   },
   "nx": {

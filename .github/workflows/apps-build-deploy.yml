@@ -99,7 +99,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v5
         with:
-          node-version: 22.12.0
+          node-version: 22.23.0
           cache: pnpm
 
       - name: Cache Puppeteer browser
@@ -131,10 +131,10 @@ jobs:
 
       - name: Build and deploy docs
         if: matrix.target.name == 'docs'
-        run: bash tools/build-deploy-docs.sh
+        run: bash tools/build-deploy-docs.sh all
         env:
-          CF_PAGES_PROJECT_NAME: ${{ vars[matrix.target.project_var] }}
-          CF_PAGES_BRANCH: ${{ github.ref_name }}
+          CF_DOCS_WORKER_NAME: ${{ vars[matrix.target.project_var] }}
+          DOCS_RELEASE_BRANCH: ${{ github.ref_name }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CF_ACCOUNT_ID }}
 
