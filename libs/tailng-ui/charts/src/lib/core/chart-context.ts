@@ -35,6 +35,6 @@ export const TNG_CHART_CONTEXT = new InjectionToken<TngChartContext>('TNG_CHART_
 export const TNG_CHART_RENDERING_ENABLED = new InjectionToken<boolean>(
   'TNG_CHART_RENDERING_ENABLED',
   {
-    factory: () => true,
+    factory: (): boolean => true,
   },
 );

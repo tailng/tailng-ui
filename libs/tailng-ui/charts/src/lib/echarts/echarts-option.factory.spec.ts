@@ -26,6 +26,10 @@ const theme: TngChartResolvedTheme = {
   warningColor: '#f59e0b',
 };
 
+function hasOwnOption(option: Readonly<Record<string, unknown>>, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(option, key);
+}
+
 describe('createTngEchartsOption', () => {
   it('applies theme defaults while preserving explicit option values', () => {
     const option = createTngEchartsOption(
@@ -46,16 +50,14 @@ describe('createTngEchartsOption', () => {
     expect(option['color']).toEqual(theme.palette);
     expect(axisLabel['color']).toBe('#custom');
     expect(xAxis['type']).toBe('category');
+    expect(hasOwnOption(option, 'yAxis')).toBe(false);
   });
 
-  it('maps TailNG theme fields into ECharts theme categories', () => {
+  it('maps global TailNG theme fields without creating undeclared axes', () => {
     const option = createTngEchartsOption({}, theme) as Readonly<Record<string, unknown>>;
     const title = option['title'] as Readonly<Record<string, unknown>>;
     const legend = option['legend'] as Readonly<Record<string, unknown>>;
     const tooltip = option['tooltip'] as Readonly<Record<string, unknown>>;
-    const xAxis = option['xAxis'] as Readonly<Record<string, unknown>>;
-    const splitLine = xAxis['splitLine'] as Readonly<Record<string, unknown>>;
-    const splitLineStyle = splitLine['lineStyle'] as Readonly<Record<string, unknown>>;
     const legendTextStyle = legend['textStyle'] as Readonly<Record<string, unknown>>;
     const titleTextStyle = title['textStyle'] as Readonly<Record<string, unknown>>;
     const tooltipTextStyle = tooltip['textStyle'] as Readonly<Record<string, unknown>>;
@@ -66,8 +68,80 @@ describe('createTngEchartsOption', () => {
     expect(tooltip['backgroundColor']).toBe(theme.tooltipBackgroundColor);
     expect(tooltip['borderColor']).toBe(theme.tooltipBorderColor);
     expect(tooltipTextStyle['color']).toBe(theme.textColor);
-    expect(splitLineStyle['color']).toBe(theme.gridLineColor);
+    expect(hasOwnOption(option, 'xAxis')).toBe(false);
+    expect(hasOwnOption(option, 'yAxis')).toBe(false);
     expect(option['visualMap']).toBeUndefined();
+  });
+
+  it.each([
+    ['pie', { series: [{ type: 'pie' }] }],
+    ['calendar', { calendar: {}, series: [{ coordinateSystem: 'calendar', type: 'heatmap' }] }],
+    ['geo', { geo: {}, series: [{ coordinateSystem: 'geo', type: 'scatter' }] }],
+    ['matrix', { matrix: {}, series: [{ coordinateSystem: 'matrix', type: 'scatter' }] }],
+    [
+      'polar',
+      {
+        angleAxis: {},
+        polar: {},
+        radiusAxis: {},
+        series: [{ coordinateSystem: 'polar', type: 'line' }],
+      },
+    ],
+    ['radar', { radar: {}, series: [{ type: 'radar' }] }],
+    ['parallel', { parallel: {}, series: [{ type: 'parallel' }] }],
+  ])('does not add Cartesian axes to a %s option', (_name, sourceOption) => {
+    const option = createTngEchartsOption(sourceOption, theme) as Readonly<Record<string, unknown>>;
+
+    expect(hasOwnOption(option, 'xAxis')).toBe(false);
+    expect(hasOwnOption(option, 'yAxis')).toBe(false);
+  });
+
+  it('applies theme defaults only to a declared y-axis', () => {
+    const option = createTngEchartsOption(
+      {
+        yAxis: {
+          type: 'value',
+        },
+      },
+      theme,
+    ) as Readonly<Record<string, unknown>>;
+    const yAxis = option['yAxis'] as Readonly<Record<string, unknown>>;
+    const axisLine = yAxis['axisLine'] as Readonly<Record<string, unknown>>;
+    const lineStyle = axisLine['lineStyle'] as Readonly<Record<string, unknown>>;
+
+    expect(lineStyle['color']).toBe(theme.axisLineColor);
+    expect(yAxis['type']).toBe('value');
+    expect(hasOwnOption(option, 'xAxis')).toBe(false);
+  });
+
+  it('preserves explicitly hidden axes while applying theme defaults', () => {
+    const option = createTngEchartsOption(
+      {
+        xAxis: { show: false },
+        yAxis: { show: false },
+      },
+      theme,
+    ) as Readonly<Record<string, unknown>>;
+    const xAxis = option['xAxis'] as Readonly<Record<string, unknown>>;
+    const yAxis = option['yAxis'] as Readonly<Record<string, unknown>>;
+
+    expect(xAxis['show']).toBe(false);
+    expect(yAxis['show']).toBe(false);
+    expect(xAxis['axisLabel']).toMatchObject({ color: theme.axisLabelColor });
+    expect(yAxis['axisLabel']).toMatchObject({ color: theme.axisLabelColor });
+  });
+
+  it('treats undefined axes as undeclared', () => {
+    const option = createTngEchartsOption(
+      {
+        xAxis: undefined,
+        yAxis: undefined,
+      },
+      theme,
+    ) as Readonly<Record<string, unknown>>;
+
+    expect(hasOwnOption(option, 'xAxis')).toBe(false);
+    expect(hasOwnOption(option, 'yAxis')).toBe(false);
   });
 
   it('only applies visualMap theme defaults when the chart option declares visualMap', () => {
@@ -120,5 +194,6 @@ describe('createTngEchartsOption', () => {
 
     expect(firstAxisLabel['color']).toBe(theme.axisLabelColor);
     expect(secondAxisLineStyle['color']).toBe('#custom-axis');
+    expect(hasOwnOption(option, 'yAxis')).toBe(false);
   });
 });

@@ -8,10 +8,21 @@ function isRecord(value: unknown): value is TngOptionRecord {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function optionHasVisualMap(option: Readonly<TngOptionRecord>): boolean {
-  return (
-    Object.prototype.hasOwnProperty.call(option, 'visualMap') && option['visualMap'] !== undefined
-  );
+function optionHasComponent(option: Readonly<TngOptionRecord>, key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(option, key) && option[key] !== undefined;
+}
+
+function retainDeclaredAxisOptions(
+  option: Readonly<TngOptionRecord>,
+  mergedOption: Readonly<TngOptionRecord>,
+): TngOptionRecord {
+  const { xAxis, yAxis, ...optionWithoutAxes } = mergedOption;
+
+  return {
+    ...optionWithoutAxes,
+    ...(optionHasComponent(option, 'xAxis') ? { xAxis } : {}),
+    ...(optionHasComponent(option, 'yAxis') ? { yAxis } : {}),
+  };
 }
 
 function mergeOptionValue(base: unknown, override: unknown): unknown {
@@ -23,7 +34,9 @@ function mergeOptionValue(base: unknown, override: unknown): unknown {
     const baseItems = base as readonly unknown[];
     const overrideItems = override as readonly unknown[];
 
-    return overrideItems.map((overrideItem, index) => mergeOptionValue(baseItems[index], overrideItem));
+    return overrideItems.map((overrideItem, index) =>
+      mergeOptionValue(baseItems[index], overrideItem),
+    );
   }
 
   if (isRecord(base) && Array.isArray(override)) {
@@ -61,12 +74,15 @@ export function createTngEchartsOption(
 ): TngChartOption {
   const optionRecord = option as TngOptionRecord;
   const themeOption = createTngEchartsThemeOption(theme) as TngOptionRecord;
-  const themedBaseOption = optionHasVisualMap(optionRecord)
+  const themedBaseOption = optionHasComponent(optionRecord, 'visualMap')
     ? mergeOptionRecords(
         themeOption,
         createTngEchartsVisualMapThemeOption(theme) as TngOptionRecord,
       )
     : themeOption;
 
-  return mergeOptionRecords(themedBaseOption, optionRecord) as TngChartOption;
+  return retainDeclaredAxisOptions(
+    optionRecord,
+    mergeOptionRecords(themedBaseOption, optionRecord),
+  ) as TngChartOption;
 }

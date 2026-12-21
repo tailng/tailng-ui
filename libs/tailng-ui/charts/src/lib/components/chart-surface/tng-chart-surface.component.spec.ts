@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
@@ -49,6 +49,34 @@ class ChartSurfaceContextHostComponent {
       {
         name: 'Revenue',
         type: 'line',
+      },
+    ],
+  });
+  public readonly runtimeLoader = vi.fn(() =>
+    Promise.resolve({
+      init: this.init,
+    }),
+  );
+}
+
+@Component({
+  imports: [TngChartSurfaceComponent],
+  template: `<tng-chart-surface [option]="option()" [runtimeLoader]="runtimeLoader" />`,
+})
+class ChartSurfaceDirectOptionHostComponent {
+  public readonly chart: TngChartInstance = {
+    dispose: vi.fn(),
+    hideLoading: vi.fn(),
+    resize: vi.fn(),
+    setOption: vi.fn(),
+    showLoading: vi.fn(),
+  };
+  public readonly init = vi.fn(() => this.chart);
+  public readonly option = signal<TngChartOption>({
+    series: [
+      {
+        data: [{ name: 'Core', value: 44 }],
+        type: 'pie',
       },
     ],
   });
@@ -119,6 +147,43 @@ describe('tng-chart-surface component', () => {
     expect(fixture.componentInstance.init).toHaveBeenCalledTimes(1);
     expect(setOption).toHaveBeenCalledTimes(2);
     expect(lastOption['hiddenSeries']).toEqual(['revenue']);
+  });
+
+  it('only adds axis theme options when the source option declares axes', async () => {
+    const fixture = TestBed.configureTestingModule({
+      imports: [ChartSurfaceDirectOptionHostComponent],
+    }).createComponent(ChartSurfaceDirectOptionHostComponent);
+
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await flushChartSurfaceEffects();
+
+    const setOption = vi.mocked(fixture.componentInstance.chart.setOption);
+    const pieOption = setOption.mock.calls.at(-1)?.[0] as Readonly<Record<string, unknown>>;
+
+    expect(pieOption['series']).toEqual(fixture.componentInstance.option()['series']);
+    expect(Array.isArray(pieOption['color'])).toBe(true);
+    expect(Object.prototype.hasOwnProperty.call(pieOption, 'xAxis')).toBe(false);
+    expect(Object.prototype.hasOwnProperty.call(pieOption, 'yAxis')).toBe(false);
+
+    fixture.componentInstance.option.set({
+      series: [{ data: [42], type: 'line' }],
+      xAxis: { type: 'category' },
+      yAxis: { type: 'value' },
+    });
+    fixture.detectChanges();
+    await fixture.whenStable();
+    await flushChartSurfaceEffects();
+
+    const cartesianOption = setOption.mock.calls.at(-1)?.[0] as Readonly<Record<string, unknown>>;
+    const xAxis = cartesianOption['xAxis'] as Readonly<Record<string, unknown>>;
+    const yAxis = cartesianOption['yAxis'] as Readonly<Record<string, unknown>>;
+
+    expect(fixture.componentInstance.init).toHaveBeenCalledTimes(1);
+    expect(xAxis['type']).toBe('category');
+    expect(yAxis['type']).toBe('value');
+    expect(xAxis['axisLabel']).toBeDefined();
+    expect(yAxis['axisLabel']).toBeDefined();
   });
 
   it('skips runtime initialization when chart rendering is disabled', async () => {
