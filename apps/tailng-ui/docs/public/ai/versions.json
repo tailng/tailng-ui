@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "repositoryVersion": "1.3.0",
+  "repositoryVersion": "1.4.0",
   "packages": {
     "@tailng-ui/components": {
       "version": "1.2.0",
